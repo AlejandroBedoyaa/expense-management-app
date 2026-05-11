@@ -1,132 +1,197 @@
-# 💰 Expense Management Bot
+# Expense Management Bot
 
-Personal telegram bot to manage expenses, using OCR and API REST with Flask framework.
+Personal finance manager via Telegram bot + REST API. Send a receipt photo and the bot extracts the data automatically, or log expenses and incomes manually.
 
-At the moment I need to find a hosting to show the example so, you later can test this project with this links
+- **Telegram bot:** [t.me/DarthBalanceBot](https://t.me/DarthBalanceBot)
+- **Dashboard:** In progress
 
-Telegram bot: https://t.me/DarthBalanceBot
-Dashboard link: In progress.
+---
 
-This project it's to create a personal bot, you can download it and HOSTING BY YOURSELF.
+## How it works
 
-## 📝 Description
+```
+Photo → GPT-4o Vision → Extracted data → Review/Edit → Save to DB
+```
 
-- Send ticket photo to bot → automated extract data with OCR → Edit data → save in DB.
-- Adicional commands to do manual actions.
-- Include API REST to manage and analysis expenses.
+You can also manage everything manually through bot commands, and connect an external dashboard via the REST API.
 
-**Características principales:**
-- 📸 Tickets processing with OCR (PaddleOCR)
-- 🤖 Interactive Telegram Bot
-- 🔧 API REST to connect a dashboard
-- 💾 Database MySQL with SQLAlchemy
+---
 
-## 🛠 Stack Tech
+## Features
 
-- **Flask** - Framework web
-- **SQLAlchemy** - Database ORM
-- **PaddleOCR** - Text extracting (only for Spanish language at the moment)
-- **python-telegram-bot** - Async framework bot
+- Receipt scanning via GPT-4o Vision (amount, date, merchant, category)
+- Manual expense and income tracking
+- Balance and monthly summary
+- JWT-authenticated REST API for dashboard integration
+- Telegram account linking to web dashboard
 
-## ⚡ Quick install
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Web framework | Flask 3.1 |
+| Database | MySQL + SQLAlchemy |
+| Bot | python-telegram-bot (async) |
+| Vision / OCR | OpenAI GPT-4o mini |
+| Auth | Flask-JWT-Extended |
+| Migrations | Flask-Migrate / Alembic |
+
+---
+
+## Setup
 
 ### Prerequisites
+
 - Python 3.8+
-- Telegram bot token ([@BotFather](https://t.me/BotFather))
+- MySQL database
+- Telegram bot token — create one at [@BotFather](https://t.me/BotFather)
+- OpenAI API key — get one at [platform.openai.com](https://platform.openai.com)
 
-### Config
+### 1. Clone and install
 
-1. **Clone and config enviroment:**
 ```bash
 git clone https://github.com/AlejandroBedoyaa/expense-management-app
 cd expense-management-app
 python -m venv venv
-# For Windows (Powershell or CMD) use
+
+# Linux / Mac
+source venv/bin/activate
+
+# Windows (PowerShell)
 .\venv\Scripts\activate
-# For Bash or Linux/Mac use:
-source venv/Scripts/activate or source venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
-2. **Config enviroment vars:**
-Create file `.env` and add:
+### 2. Configure environment
+
+Copy the example file and fill in your values:
+
+```bash
+cp .env.example .env
+```
+
 ```env
 FLASK_ENV=development
 PORT=5000
 HOST=127.0.0.1
-JWT_SECRET_KEY=your_jwt_token
+JWT_SECRET_KEY=your_secret_key
+
+# Logging
 LOG_BOT_FILE=logs/bot.log
 LOG_BOT_EXTERNAL_LIBS_FILE=logs/external_libs.log
+
+# Uploads
 FILE_FOLDER=files/tickets
-MAX_CONTENT_LENGTH=16 * 1024 * 1024  # 16MB max file size
-DATABASE_URL=mysql+pymysql://user:password@localhost:PORT/mydb
-TELEGRAM_BOT_URL=url_tlegram_bot
-TELEGRAM_BOT_NAME=BotName
-TELEGRAM_BOT_TOKEN=your_token
-DASHBOARD_URL=url_to_Front
-TOKEN_EXPIRATION_MINUTES=minutes_to_expirate_token_signup
+MAX_CONTENT_LENGTH=16777216
+
+# Database
+DATABASE_URL=mysql+pymysql://user:password@localhost:3306/mydb
+
+# Telegram
+TELEGRAM_BOT_TOKEN=your_telegram_token
+TELEGRAM_BOT_URL=your_telegram_bot_url
+TELEGRAM_BOT_NAME=YourBotName
+
+# OpenAI (receipt scanning)
+OPENAI_API_KEY=sk-...
+
+# Dashboard
+DASHBOARD_URL=http://localhost:5173
+TOKEN_EXPIRATION_MINUTES=15
 ```
 
-Or use copy and rename the `.env.example`.
+### 3. Initialize the database
 
-3. **Init DB:**
 ```bash
 flask db init
 flask db migrate -m "Initial migration"
 flask db upgrade
 ```
 
-## 🚀 Execute
+---
 
-**Terminal 1 - API Flask:**
+## Running
+
+Open two terminals:
+
 ```bash
+# Terminal 1 — Flask API
 python run.py
-```
 
-**Terminal 2 - Bot Telegram:**
-```bash
+# Terminal 2 — Telegram Bot
 python bot.py
 ```
 
-## 🤖 Bot's commands
+---
+
+## Bot Commands
 
 | Command | Description |
-|---------|-------------|
-| `/start` | Init bot |
-| `/help` | Show help |
-| `/edit <campo> <valor>` | Edit extracted data |
-| `/save` | Save extracted data |
-| Send photo | Process image |
+|---|---|
+| `/start` | Initialize the bot |
+| `/help` | Show available commands |
+| Send a photo | Scan a receipt with GPT-4o Vision |
+| `/edit <field> <value>` | Edit a field from the last scanned receipt |
+| `/save` | Save the extracted expense to the database |
+| `/expense` | Log a manual expense |
+| `/income` | Log a manual income |
+| `/expenses` | List all expenses |
+| `/incomes` | List all incomes |
+| `/balance` | Show current balance |
+| `/summary` | Show monthly financial summary |
+| `/link_account` | Generate a token to link your Telegram to the dashboard |
+| `/dashboard` | Get the dashboard link |
 
-Falta añadir los demas comandos
+---
 
-## 🔗 API Endpoints
+## API Endpoints
 
-- TODO
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/expenses` | List expenses |
+| `POST` | `/api/expenses` | Create expense |
+| `DELETE` | `/api/expenses/<id>` | Delete expense |
+| `GET` | `/api/expenses/monthly` | Monthly expense totals |
+| `GET` | `/api/incomes` | List incomes |
+| `POST` | `/api/incomes` | Create income |
+| `DELETE` | `/api/incomes/<id>` | Delete income |
+| `GET` | `/api/balances` | Total balance |
+| `GET` | `/api/balances/monthly` | Monthly balance breakdown |
+| `POST` | `/api/users/signup` | Create user account |
+| `POST` | `/api/users/link` | Link Telegram account |
+| `POST` | `/api/users/token` | Generate auth token |
 
-## 📁 Structure
+All endpoints except signup require a JWT token in the `Authorization: Bearer <token>` header.
+
+---
+
+## Project Structure
 
 ```
 expense-management-app/
 ├── app/
-│   ├── __init__.py          # Factory Flask
-│   ├── config.py            # Config
-│   ├── extensions.py        # DB extension
-│   ├── api/                 # Endpoints REST
-│   ├── json/                # Json files
+│   ├── __init__.py          # Flask app factory
+│   ├── config.py            # Environment config
+│   ├── extensions.py        # DB and migration setup
+│   ├── api/                 # REST blueprints (expenses, incomes, users, balances)
 │   ├── models/              # SQLAlchemy models
-│   ├── services/            # Services
-│   └── utils/               # Utils
-├── bot.py                   # Telegram bot
-├── run.py                   # API Server
-└── README.md                # This file
-└── .env.example             # Enviroment example
-└── requirements.txt         # Libs to install
-└── .gitignore               
+│   ├── services/            # Business logic (OCR, expenses, incomes, users)
+│   └── utils/               # Helpers, validators, message templates
+├── bot.py                   # Telegram bot entry point
+├── run.py                   # Flask API entry point
+├── .env.example             # Environment variable template
+└── requirements.txt         # Python dependencies
 ```
 
-## TODO
-1. Switch Paddle OCR to ChatGPT, more efficiente and less infraestructure server
-2. Make a version with n8n
+---
 
-**¡Easy manage your expenses! 📱💳**
+## Deployment
+
+The project uses GitHub Actions for CI/CD. On every push to `main`:
+
+1. SSH into the VPS
+2. Pull latest code and install dependencies
+3. Restart services via PM2 (`pm2 restart api` and `pm2 restart bot`)
